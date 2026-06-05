@@ -21,6 +21,7 @@ package io.bootique.di.spi;
 
 import io.bootique.BQModule;
 import io.bootique.di.Binder;
+import io.bootique.di.BindingMetadata;
 import io.bootique.di.DIRuntimeException;
 import io.bootique.di.InjectionTraceElement;
 import io.bootique.di.Injector;
@@ -77,6 +78,9 @@ public class DefaultInjector implements Injector {
 
     private volatile boolean isShutdown;
 
+    // Module currently being configured. Mutated only on the single construction thread, so no concurrency concern.
+    private BQModule currentModule;
+
     DefaultInjector(BQModule... modules) {
         this(Collections.emptySet(), new InjectorPredicates(), modules);
     }
@@ -111,9 +115,11 @@ public class DefaultInjector implements Injector {
             ProvidesHandler providesHandler = new ProvidesHandler(this);
 
             for (BQModule module : modules) {
+                this.currentModule = module;
                 module.configure(binder);
                 providesHandler.bindingsFromAnnotatedMethods(module);
             }
+            this.currentModule = null;
         }
 
         applyDecorators();
@@ -157,6 +163,7 @@ public class DefaultInjector implements Injector {
         if (oldBinding == null) {
             throwException("No binding to override for key %s", bindingKey);
         }
+        attributeBinding(oldBinding, binding);
     }
 
     <T> void putBinding(Key<T> bindingKey, Binding<T> binding) {
@@ -171,6 +178,55 @@ public class DefaultInjector implements Injector {
         if (!canOverride(oldBinding)) {
             throwException("Unable to override key %s. It is final and override is disabled.", bindingKey);
         }
+        attributeBinding(oldBinding, binding);
+    }
+
+    /**
+     * Propagates per-binding attribution state ({@code module}, {@code overriddenBy}, {@code overridden},
+     * {@code eager}, {@code overriding}) from an {@code oldBinding} (if any) onto a freshly stored {@code newBinding}.
+     * <p>
+     * Binding builder calls first create an incomplete reservation and then complete it. Reservations inherit prior
+     * attribution; a reservation that shadows a complete binding is only reported as an override when later completed.
+     */
+    private void attributeBinding(Binding<?> oldBinding, Binding<?> newBinding) {
+        BindingMetadata.Builder nb = newBinding.metadata();
+        if (oldBinding == null) {
+            // fresh binding
+            nb.module(clazz(currentModule));
+            return;
+        }
+
+        BindingMetadata.Builder ob = oldBinding.metadata();
+
+        boolean oldComplete = oldBinding.isComplete();
+        boolean newComplete = newBinding.isComplete();
+        boolean completingReservation = !oldComplete && newComplete;
+        boolean directOverride = oldComplete && newComplete;
+        boolean completedOverride = completingReservation && oldBinding.isOverriding();
+        boolean overrideHappened = directOverride || completedOverride;
+        Class<? extends BQModule> module = completingReservation && !overrideHappened && ob.getModule() == null
+                ? clazz(currentModule)
+                : ob.getModule();
+
+        nb.module(module);
+        nb.overriddenBy(overrideHappened
+                ? appendModule(ob.getOverriddenBy(), clazz(currentModule))
+                : ob.getOverriddenBy());
+        nb.overridden(ob.isOverridden() || overrideHappened);
+        nb.eager(nb.isEager() || ob.isEager());
+
+        newBinding.setOverriding(!newComplete && (oldComplete || oldBinding.isOverriding()));
+    }
+
+    private static Class<? extends BQModule> clazz(BQModule module) {
+        return module != null ? module.getClass() : null;
+    }
+
+    private static List<Class<? extends BQModule>> appendModule(List<Class<? extends BQModule>> overriddenBy,
+                                                                Class<? extends BQModule> module) {
+        List<Class<? extends BQModule>> result = new ArrayList<>(overriddenBy);
+        result.add(module);
+        return result;
     }
 
     /**
@@ -310,7 +366,11 @@ public class DefaultInjector implements Injector {
                 scope = singletonScope;
             }
 
-            return new Binding<>(key, wrapInMemberInjectionProviders(key, provider), scope, false);
+            Binding<T> newBinding = new Binding<>(key, wrapInMemberInjectionProviders(key, provider), scope, false);
+            // currentModule is null here (post-construction); the rule carries oldBinding.module so that a
+            // reservation (e.g. "bind(MyClass.class)") keeps its contributing module when resolved dynamically
+            attributeBinding(oldBinding, newBinding);
+            return newBinding;
         });
     }
 
@@ -355,6 +415,43 @@ public class DefaultInjector implements Injector {
     }
 
     @Override
+    public BindingMetadata getBindingMetadata(Key<?> key) {
+        Binding<?> b = bindings.get(key);
+        if (b == null) {
+            return null;
+        }
+
+        Decoration<?> decoration = decorations.get(key);
+        boolean decorated = decoration != null && !decoration.decorators().isEmpty();
+
+        // provenance (module / override chain / eager) was accumulated during configuration; fill in the attributes
+        // derived from the binding's (now final) scope, decorators and optionality, and snapshot it
+        return b.metadata()
+                .singleton(b.getScope() == singletonScope)
+                .optional(b.isOptional())
+                .decorated(decorated)
+                .source(describeSource(b.getOriginal()))
+                .build();
+    }
+
+    private String describeSource(Provider<?> p) {
+        if (p == null) {
+            return null;
+        }
+
+        Provider<?> provider = p;
+        if (provider instanceof TraceableProvider<?> traceable) {
+            provider = traceable.unwrap();
+        }
+
+        if (provider instanceof NamedProvider<?> named) {
+            return named.getName();
+        }
+
+        return provider.getClass().getName();
+    }
+
+    @Override
     public void reportWarnings(BootLogger logger) {
         // Was used to report warnings for "javax.inject" use. A noop for now, but keeping around we need it in the
         // future
@@ -396,6 +493,11 @@ public class DefaultInjector implements Injector {
 
     void markForEarlySetup(Key<?> key) {
         changeBindingScope(key, getSingletonScope());
+        // earlySetup() clears earlySetupSet after construction, so the eager flag must live on the binding
+        Binding<?> binding = bindings.get(key);
+        if (binding != null) {
+            binding.metadata().eager(true);
+        }
         earlySetupSet.add(key);
     }
 

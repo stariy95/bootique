@@ -144,6 +144,17 @@ public interface Injector {
     Set<Key<?>> getKeys();
 
     /**
+     * Returns introspection metadata for the binding identified by a given key, or {@code null} if there is no binding
+     * for the key. Combined with {@link #getKeys()}, this lets tooling enumerate every DI service and explain its
+     * provenance (contributing module, overrides, scope, etc.).
+     *
+     * @param key the binding key to describe
+     * @return metadata for the binding, or {@code null} if the key is not bound
+     * @since 4.0
+     */
+    BindingMetadata getBindingMetadata(Key<?> key);
+
+    /**
      * Report any warnings found in the injector
      *
      * @param logger to send warning to

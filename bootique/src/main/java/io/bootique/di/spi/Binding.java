@@ -19,6 +19,7 @@
 
 package io.bootique.di.spi;
 
+import io.bootique.di.BindingMetadata;
 import io.bootique.di.Key;
 import io.bootique.di.Scope;
 import jakarta.inject.Provider;
@@ -39,11 +40,17 @@ class Binding<T> {
     private Scope scope;
     private boolean optional;
 
+    // Accumulates this binding's introspection metadata as it is configured.
+    private final BindingMetadata.Builder metadata;
+    // Not part of the public metadata, marker is set once binding overrides another one.
+    private boolean overriding;
+
     Binding(Key<T> key, Provider<T> provider, Scope initialScope, boolean optional) {
         this.key = key;
         this.original = provider;
         this.decorated = provider;
         this.optional = optional;
+        this.metadata = BindingMetadata.builder(key);
 
         changeScope(initialScope);
     }
@@ -87,6 +94,10 @@ class Binding<T> {
         return original;
     }
 
+    boolean isComplete() {
+        return original != null;
+    }
+
     Provider<T> getScoped() {
         return scoped;
     }
@@ -105,5 +116,17 @@ class Binding<T> {
 
     Key<T> getKey() {
         return key;
+    }
+
+    BindingMetadata.Builder metadata() {
+        return metadata;
+    }
+
+    boolean isOverriding() {
+        return overriding;
+    }
+
+    void setOverriding(boolean overriding) {
+        this.overriding = overriding;
     }
 }
