@@ -60,7 +60,7 @@ public class CommandsIT {
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
 
         Map<String, ManagedCommand> commands = commandManager.getAllCommands();
-        assertCommandKeys(commands, "help", "help-config");
+        assertCommandKeys(commands, "help", "help-config", "di-bindings");
 
         assertFalse(commands.get("help").isHidden());
         assertFalse(commands.get("help").isDefault());
@@ -80,7 +80,7 @@ public class CommandsIT {
         assertFalse(commandManager.getPublicHelpCommand().isPresent());
 
         Map<String, ManagedCommand> commands = commandManager.getAllCommands();
-        assertCommandKeys(commands, "help", "help-config");
+        assertCommandKeys(commands, "help", "help-config", "di-bindings");
 
         ManagedCommand help = commands.get("help");
         assertTrue(help.isHidden());
@@ -192,7 +192,7 @@ public class CommandsIT {
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
 
         Map<String, ManagedCommand> commands = commandManager.getAllCommands();
-        assertCommandKeys(commands, "c1", "help", "help-config");
+        assertCommandKeys(commands, "c1", "help", "help-config", "di-bindings");
 
         assertFalse(commands.get("help").isHidden());
         assertFalse(commands.get("help").isDefault());
@@ -212,7 +212,7 @@ public class CommandsIT {
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
 
         Map<String, ManagedCommand> commands = commandManager.getAllCommands();
-        assertCommandKeys(commands, "c1", "help", "help-config");
+        assertCommandKeys(commands, "c1", "help", "help-config", "di-bindings");
     }
 
     @Test
@@ -222,7 +222,7 @@ public class CommandsIT {
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
 
         Map<String, ManagedCommand> commands = commandManager.getAllCommands();
-        assertCommandKeys(commands, "help", "help-config");
+        assertCommandKeys(commands, "help", "help-config", "di-bindings");
     }
 
     static class C1 implements Command {

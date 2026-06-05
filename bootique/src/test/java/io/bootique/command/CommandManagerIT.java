@@ -45,7 +45,7 @@ public class CommandManagerIT {
         BQRuntime runtime = appManager.runtime(Bootique.app().modules(M0.class, M1.class));
 
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
-        assertEquals(4, commandManager.getAllCommands().size(), "help, helpconfig and module commands must be present");
+        assertEquals(5, commandManager.getAllCommands().size(), "help, helpconfig, di-bindings and module commands must be present");
 
         assertSame(M0.command, commandManager.lookupByName("m0command").getCommand());
         assertSame(M1.command, commandManager.lookupByName("m1command").getCommand());
@@ -64,7 +64,7 @@ public class CommandManagerIT {
 
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
 
-        assertEquals(5, commandManager.getAllCommands().size());
+        assertEquals(6, commandManager.getAllCommands().size());
         assertSame(M0.command, commandManager.lookupByName("m0command").getCommand());
         assertSame(M1.command, commandManager.lookupByName("m1command").getCommand());
         assertSame(defaultCommand, commandManager.getPublicDefaultCommand().get());
@@ -91,7 +91,7 @@ public class CommandManagerIT {
 
         CommandManager commandManager = runtime.getInstance(CommandManager.class);
 
-        assertEquals(3, commandManager.getAllCommands().size());
+        assertEquals(4, commandManager.getAllCommands().size());
 
         ManagedCommand hiddenManaged = commandManager.getAllCommands().get("xyz");
         assertSame(hiddenCommand, hiddenManaged.getCommand());
@@ -128,7 +128,7 @@ public class CommandManagerIT {
                 "Default command did not override another command with same name");
 
         // sanity check
-        assertEquals(4, commandManager.getAllCommands().size());
+        assertEquals(5, commandManager.getAllCommands().size());
         assertSame(M1.command, commandManager.lookupByName("m1command").getCommand());
         assertSame(runtime.getInstance(HelpCommand.class), commandManager.lookupByName("help").getCommand());
         assertSame(defaultCommand, commandManager.getPublicDefaultCommand().get());

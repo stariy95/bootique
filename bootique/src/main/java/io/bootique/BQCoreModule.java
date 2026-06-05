@@ -44,6 +44,9 @@ import io.bootique.help.DefaultHelpGenerator;
 import io.bootique.help.HelpCommand;
 import io.bootique.help.HelpGenerator;
 import io.bootique.help.ValueObjectDescriptor;
+import io.bootique.help.bindings.BindingsHelpGenerator;
+import io.bootique.help.bindings.DefaultBindingsHelpGenerator;
+import io.bootique.help.bindings.DiBindingsCommand;
 import io.bootique.help.config.ConfigHelpGenerator;
 import io.bootique.help.config.DefaultConfigHelpGenerator;
 import io.bootique.help.config.HelpConfigCommand;
@@ -146,6 +149,7 @@ public class BQCoreModule implements BQModule {
                 .addValueObjectsDescriptors(createValueObjectsDescriptorsMap())
                 .addOption(createConfigOption())
                 .addCommand(HelpConfigCommand.class)
+                .addCommand(DiBindingsCommand.class)
 
                 // standard config formats
                 .addConfigFormatParser(JsonConfigurationFormatParser.class)
@@ -226,6 +230,29 @@ public class BQCoreModule implements BQModule {
     @Singleton
     HelpConfigCommand provideHelpConfigCommand(BootLogger bootLogger, Provider<ConfigHelpGenerator> helpGeneratorProvider) {
         return new HelpConfigCommand(bootLogger, helpGeneratorProvider);
+    }
+
+    @Provides
+    @Singleton
+    DiBindingsCommand provideDiBindingsCommand(
+            BootLogger bootLogger,
+            Provider<BindingsHelpGenerator> generatorProvider) {
+        return new DiBindingsCommand(bootLogger, generatorProvider);
+    }
+
+    @Provides
+    @Singleton
+    BindingsHelpGenerator provideBindingsHelpGenerator(
+            Injector injector,
+            JacksonService jacksonService,
+            Terminal terminal) {
+
+        int maxColumns = terminal.getColumns();
+        if (maxColumns < TTY_MIN_COLUMNS) {
+            maxColumns = TTY_DEFAULT_COLUMNS;
+        }
+
+        return new DefaultBindingsHelpGenerator(injector, jacksonService, maxColumns);
     }
 
     @Provides
