@@ -29,6 +29,7 @@ public class ManagedCommand {
     private boolean hidden;
     private boolean _default;
     private boolean help;
+    private boolean skipEagerInit;
 
     private Command command;
 
@@ -59,6 +60,15 @@ public class ManagedCommand {
         return help;
     }
 
+    /**
+     * Returns whether running this command should skip eager (startup) initialization of the DI container's singletons.
+     *
+     * @since 4.0
+     */
+    public boolean isSkipEagerInit() {
+        return skipEagerInit;
+    }
+
     public static class Builder {
 
         private ManagedCommand managedCommand;
@@ -67,6 +77,7 @@ public class ManagedCommand {
             managedCommand = new ManagedCommand();
             managedCommand.command = Objects.requireNonNull(command);
             managedCommand.hidden = command.getMetadata().isHidden();
+            managedCommand.skipEagerInit = command.getMetadata().isSkipEagerInit();
         }
 
         public Builder asDefault() {

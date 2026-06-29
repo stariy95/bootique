@@ -59,15 +59,16 @@ class DefaultBindingBuilder<T> implements BindingBuilder<T> {
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Override
     public BindingBuilder<T> to(Key<? extends T> key) {
-        // init implementation binding to allow override it with other provider
-        // if not overridden, constructor provider will be created at request time.
+        // Init implementation binding to allow overriding it with the other provider.
+        // If not overridden, the constructor provider will be created at the request time.
         if(!bindingKey.equals(key)) {
             implementationKey = key;
             injector.putBinding(implementationKey, (Provider) null);
-            addBinding(() -> {
+            // keep the proper name for this provider
+            addBinding(NamedProvider.of(() -> {
                 injector.trace(() -> "Target implementation is " + implementationKey);
                 return injector.getProvider(implementationKey).get();
-            });
+            }, "binding for " + implementationKey));
         }
         return this;
     }

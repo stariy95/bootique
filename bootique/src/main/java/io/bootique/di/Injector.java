@@ -155,6 +155,16 @@ public interface Injector {
     BindingMetadata getBindingMetadata(Key<?> key);
 
     /**
+     * Instantiates all bindings marked for eager (startup) initialization that have not yet been created. This is a
+     * no-op for bindings already in the singleton scope that were instantiated earlier, so the method is idempotent.
+     * It allows callers to defer eager initialization (see {@code DIBootstrap.InjectorBuilder.disableEagerSingletons()})
+     * and trigger it explicitly once they are ready.
+     *
+     * @since 4.0
+     */
+    void initEagerSingletons();
+
+    /**
      * Report any warnings found in the injector
      *
      * @param logger to send warning to

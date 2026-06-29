@@ -29,8 +29,22 @@ import jakarta.inject.Provider;
  */
 public interface NamedProvider<T> extends Provider<T> {
 
+    static <T> NamedProvider<T> of(Provider<T> provider, String name) {
+        return new NamedProvider<>() {
+            @Override
+            public T get() {
+                return provider.get();
+            }
+
+            @Override
+            public String getName() {
+                return name;
+            }
+        };
+    }
+
     /**
-     * @return human readable name of this provider
+     * @return a human-readable name of this provider
      */
     default String getName() {
         return this.getClass().getName();

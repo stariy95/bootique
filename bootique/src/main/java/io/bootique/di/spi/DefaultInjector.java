@@ -45,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * A default implementations of a DI injector.
+ * Default implementation of the injector.
  */
 public class DefaultInjector implements Injector {
 
@@ -55,7 +55,8 @@ public class DefaultInjector implements Injector {
         DISABLE_DYNAMIC_BINDINGS,
         ENABLE_METHOD_INJECTION,
         DISABLE_TRACE,
-        DISABLE_PROXY
+        DISABLE_PROXY,
+        DISABLE_EAGER_SINGLETONS
     }
 
     private final DefaultScope singletonScope;
@@ -123,7 +124,9 @@ public class DefaultInjector implements Injector {
         }
 
         applyDecorators();
-        earlySetup();
+        if (!options.contains(Options.DISABLE_EAGER_SINGLETONS)) {
+            earlySetup();
+        }
     }
 
     InjectionStack getInjectionStack() {
@@ -509,6 +512,18 @@ public class DefaultInjector implements Injector {
         earlySetupSet.clear();
     }
 
+    @Override
+    public void initEagerSingletons() {
+        // Re-derive the eager set from binding metadata rather than from "earlySetupSet". The eager flag lives on the
+        // binding for the lifetime of the injector, while "earlySetupSet" may already be cleared by earlySetup().
+        // getInstance() on an already-created singleton is a no-op, so this method is idempotent.
+        for (Entry<Key<?>, Binding<?>> e : bindings.entrySet()) {
+            if (e.getValue().metadata().isEager()) {
+                getInstance(e.getKey());
+            }
+        }
+    }
+
     /**
      * Wraps provider in traceable provider if trace is enabled
      */
@@ -585,7 +600,7 @@ public class DefaultInjector implements Injector {
      */
     <T> T throwException(String message, Throwable cause, Object... args) throws DIRuntimeException {
         if (cause instanceof InvocationTargetException && cause.getCause() != null) {
-            // if reflection method call thrown an exception unwrap and use it as a cause
+            // if reflection method call thrown an exception, unwrap and use it as a cause
             cause = cause.getCause();
         }
 

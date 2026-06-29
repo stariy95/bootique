@@ -19,6 +19,8 @@
 
 package io.bootique.command;
 
+import io.bootique.cli.Cli;
+
 import java.util.Map;
 import java.util.Optional;
 
@@ -55,6 +57,43 @@ public interface CommandManager {
         }
 
         return match;
+    }
+
+    /**
+     * Resolves the {@link ManagedCommand} that would run for a given parsed CLI: the explicitly named command if
+     * present, otherwise the public default command, otherwise the public help command. Returns {@code null} if none
+     * applies (e.g. an app with no public help command and no command on the CLI). Unlike {@link #getPublicDefaultCommand()}
+     * / {@link #getPublicHelpCommand()}, this returns the managed wrapper, so callers can inspect command attributes.
+     *
+     * @return the managed command that would run for the CLI, or {@code null} if none applies.
+     * @since 4.0
+     */
+    default ManagedCommand commandForCli(Cli cli) {
+
+        if (cli.commandName() != null) {
+            ManagedCommand explicitCommand = getAllCommands().get(cli.commandName());
+            if (explicitCommand == null || explicitCommand.isHidden() || explicitCommand.isDefault()) {
+                throw new IllegalStateException("Not a valid command: " + cli.commandName());
+            }
+
+            return explicitCommand;
+        }
+
+        // command not found in CLI .. go through defaults
+        ManagedCommand defaultCommand = null;
+        ManagedCommand helpCommand = null;
+        for (ManagedCommand mc : getAllCommands().values()) {
+            if (mc.isHidden()) {
+                continue;
+            }
+            if (mc.isDefault()) {
+                defaultCommand = mc;
+            } else if (mc.isHelp()) {
+                helpCommand = mc;
+            }
+        }
+
+        return defaultCommand != null ? defaultCommand : helpCommand;
     }
 
     /**

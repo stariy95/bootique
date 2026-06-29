@@ -29,6 +29,7 @@ import java.util.Collection;
 public class CommandMetadata implements MetadataNode {
 
     private boolean hidden;
+    private boolean skipEagerInit;
     private final Collection<OptionMetadata> options;
     private OptionMetadata commandOption;
 
@@ -100,6 +101,17 @@ public class CommandMetadata implements MetadataNode {
      */
     public boolean isHidden() {
         return hidden;
+    }
+
+    /**
+     * Returns whether running this command should skip eager (startup) initialization of the DI container's singletons.
+     * Useful for diagnostic/help commands that don't need the full application stack to be wired up.
+     *
+     * @return whether this command opts out of eager singleton initialization.
+     * @since 4.0
+     */
+    public boolean isSkipEagerInit() {
+        return skipEagerInit;
     }
 
     public static class Builder {
@@ -216,6 +228,18 @@ public class CommandMetadata implements MetadataNode {
          */
         public Builder hidden() {
             this.metadata.hidden = true;
+            return this;
+        }
+
+        /**
+         * Marks the command as one that should run without eager (startup) initialization of the DI container's
+         * singletons.
+         *
+         * @return this builder instance.
+         * @since 4.0
+         */
+        public Builder skipEagerInit() {
+            this.metadata.skipEagerInit = true;
             return this;
         }
     }

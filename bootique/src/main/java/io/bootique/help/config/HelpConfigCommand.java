@@ -42,6 +42,7 @@ public class HelpConfigCommand extends CommandWithMetadata {
                         + "Optionally, you can provide a 'prefix' argument to print only the specified config.")
                 .valueOptional("prefix")
                 .shortName('H')
+                .skipEagerInit()
                 .build());
 
         this.bootLogger = bootLogger;

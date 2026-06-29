@@ -163,6 +163,17 @@ public class DIBootstrap {
         }
 
         /**
+         * Disables eager initialization of bindings marked with {@link ScopeBuilder#initOnStartup()}.
+         * Eager binding metadata and singleton scope are preserved; only startup instantiation is skipped.
+         *
+         * @return this
+         */
+        public InjectorBuilder disableEagerSingletons() {
+            options.add(DefaultInjector.Options.DISABLE_EAGER_SINGLETONS);
+            return this;
+        }
+
+        /**
          * Set custom predicate for methods in modules that should be used as providers.
          * Default predicate test methods for {@link Provides} annotation.
          *

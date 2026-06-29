@@ -22,6 +22,8 @@ package io.bootique.di;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class InjectorOptionsIT {
@@ -75,6 +77,34 @@ public class InjectorOptionsIT {
         assertNotSame(service1, service2);
     }
 
+    @Test
+    public void eagerSingletonsEnabled() {
+        EagerService.reset();
+
+        DIBootstrap.injectorBuilder(b -> b.bind(EagerService.class).to(EagerService.class).initOnStartup()).build();
+
+        assertEquals(1, EagerService.created());
+    }
+
+    @Test
+    public void eagerSingletonsDisabled() {
+        EagerService.reset();
+
+        Injector injector = DIBootstrap
+                .injectorBuilder(b -> b.bind(EagerService.class).to(EagerService.class).initOnStartup())
+                .disableEagerSingletons()
+                .build();
+
+        assertEquals(0, EagerService.created());
+
+        BindingMetadata md = injector.getBindingMetadata(Key.get(EagerService.class));
+        assertTrue(md.isEager());
+        assertTrue(md.isSingleton());
+
+        injector.getInstance(EagerService.class);
+        assertEquals(1, EagerService.created());
+    }
+
     interface Service {
         String doIt();
     }
@@ -89,5 +119,22 @@ public class InjectorOptionsIT {
     static class Consumer1 {
         @Inject
         Service service;
+    }
+
+    static class EagerService {
+
+        private static final AtomicInteger created = new AtomicInteger();
+
+        EagerService() {
+            created.incrementAndGet();
+        }
+
+        static void reset() {
+            created.set(0);
+        }
+
+        static int created() {
+            return created.get();
+        }
     }
 }

@@ -48,6 +48,7 @@ public class DiBindingsCommand extends CommandWithMetadata {
                         .builder("json")
                         .description("Render the report as JSON instead of human-readable text.")
                         .build())
+                .skipEagerInit()
                 .build());
 
         this.bootLogger = bootLogger;

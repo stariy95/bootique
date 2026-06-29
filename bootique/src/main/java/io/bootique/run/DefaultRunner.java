@@ -52,20 +52,12 @@ public class DefaultRunner implements Runner {
     }
 
     private Command bareCommand() {
-        if (cli.commandName() != null) {
-            ManagedCommand explicitCommand = commandManager.getAllCommands().get(cli.commandName());
-            if (explicitCommand == null || explicitCommand.isHidden() || explicitCommand.isDefault()) {
-                throw new IllegalStateException("Not a valid command: " + cli.commandName());
-            }
+        ManagedCommand managedCommand = commandManager.commandForCli(cli);
 
-            return explicitCommand.getCommand();
-        }
-
-        // command not found in CLI .. go through defaults
-
-        return commandManager.getPublicDefaultCommand() // 1. runtime default command
-                .orElse(commandManager.getPublicHelpCommand() // 2. help command
-                        .orElse(cli -> CommandOutcome.succeeded())); // 3. placeholder noop command
+        // a null ManagedCommand means no explicit, default or help command applies - fall back to a noop command
+        return managedCommand != null
+                ? managedCommand.getCommand()
+                : c -> CommandOutcome.succeeded();
     }
 
 }

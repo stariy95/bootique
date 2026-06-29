@@ -35,7 +35,7 @@ public class HelpCommand extends CommandWithMetadata {
     private final Provider<HelpGenerator> helpGeneratorProvider;
 
     public HelpCommand(BootLogger bootLogger, Provider<HelpGenerator> helpGeneratorProvider) {
-        super(CommandMetadata.builder(HelpCommand.class).description("Prints this message.").build());
+        super(CommandMetadata.builder(HelpCommand.class).description("Prints this message.").skipEagerInit().build());
         this.bootLogger = bootLogger;
         this.helpGeneratorProvider = helpGeneratorProvider;
     }

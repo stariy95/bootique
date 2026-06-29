@@ -19,7 +19,10 @@
 
 package io.bootique;
 
+import io.bootique.cli.Cli;
+import io.bootique.command.CommandManager;
 import io.bootique.command.CommandOutcome;
+import io.bootique.command.ManagedCommand;
 import io.bootique.di.DIBootstrap;
 import io.bootique.di.DIRuntimeException;
 import io.bootique.di.Injector;
@@ -258,9 +261,29 @@ public class Bootique {
         Injector injector = createInjector(shutdownManager, logger);
         BQRuntime runtime = new BQRuntime(injector);
 
+        // The injector was built with eager init deferred (see createInjector). Trigger it now, before any runtime
+        // listeners fire, unless the command that will run opts out via CommandMetadata.skipEagerInit().
+        if (!isEagerInitSkipped(injector)) {
+            injector.initEagerSingletons();
+        }
+
         runtime.getInstance(Key.getSetOf(BQRuntimeListener.class)).forEach(sl -> sl.onRuntimeCreated(runtime));
         injector.reportWarnings(logger);
         return runtime;
+    }
+
+    private boolean isEagerInitSkipped(Injector injector) {
+        // Determine which command will run and whether it opts out of eager init. Any failure to resolve it here (a CLI
+        // parse error, an invalid command name, etc.) is deferred: we report "not skipped" so eager init proceeds, and
+        // the underlying error resurfaces later when the command is actually selected and run.
+        try {
+            CommandManager commandManager = injector.getInstance(CommandManager.class);
+            Cli cli = injector.getInstance(Cli.class);
+            ManagedCommand toRun = commandManager.commandForCli(cli);
+            return toRun != null && toRun.isSkipEagerInit();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /**
@@ -385,7 +408,12 @@ public class Bootique {
         modulesSource.init(sortedCrates);
 
         BQModule[] modules = sortedCrates.stream().map(ModuleCrate::getModule).toArray(BQModule[]::new);
-        return DIBootstrap.injectorBuilder(modules).build();
+
+        // Always build with eager singletons deferred. Eager init is triggered explicitly in createRuntime(), but only
+        // for commands that do not opt out via CommandMetadata.skipEagerInit() (e.g. help and diagnostic commands).
+        return DIBootstrap.injectorBuilder(modules)
+                .disableEagerSingletons()
+                .build();
     }
 
     List<BQModule> autoLoadedModules() {
