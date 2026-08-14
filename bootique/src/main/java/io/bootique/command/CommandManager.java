@@ -79,7 +79,8 @@ public interface CommandManager {
             return explicitCommand;
         }
 
-        // command not found in CLI .. go through defaults
+        // command not found in CLI .. go through defaults, first match wins, same as in
+        // getPublicDefaultCommand() / getPublicHelpCommand()
         ManagedCommand defaultCommand = null;
         ManagedCommand helpCommand = null;
         for (ManagedCommand mc : getAllCommands().values()) {
@@ -88,7 +89,8 @@ public interface CommandManager {
             }
             if (mc.isDefault()) {
                 defaultCommand = mc;
-            } else if (mc.isHelp()) {
+                break;
+            } else if (mc.isHelp() && helpCommand == null) {
                 helpCommand = mc;
             }
         }
